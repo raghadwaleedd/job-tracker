@@ -28,7 +28,7 @@ AUTH_USER_MODEL = "accounts.User"
 
 ALLOWED_HOSTS = []
 CORS_ALLOWED_ORIGINS = config("CORS_ORIGINS", cast=Csv())
-
+DEFAULT_AUTO_FIELD = "django.db.models.BigAutoField"
 
 # Application definition
 
