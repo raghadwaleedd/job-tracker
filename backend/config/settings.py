@@ -120,7 +120,7 @@ REST_FRAMEWORK = {
 # https://docs.djangoproject.com/en/6.1/topics/i18n/
 
 LANGUAGE_CODE = "en-us"
-
+CSRF_TRUSTED_ORIGINS = ["http://localhost:5173"]
 TIME_ZONE = "UTC"
 
 USE_I18N = True
