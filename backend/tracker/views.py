@@ -1,3 +1,43 @@
-from django.shortcuts import render
+from django.db.models import Q
+from rest_framework import filters, viewsets
 
+from .models import Application, Resume
+from .serializers import ApplicationSerializer, ResumeSerializer
+
+
+class OwnedByUserMixin:
+    """Every query is limited to the logged-in user, and new rows are owned by them."""
+
+    def get_queryset(self):
+        return super().get_queryset().filter(user=self.request.user)
+
+    def perform_create(self, serializer):
+        serializer.save(user=self.request.user)
+
+
+class ResumeViewSet(OwnedByUserMixin, viewsets.ModelViewSet):
+    queryset = Resume.objects.all()
+    serializer_class = ResumeSerializer
+
+    def perform_destroy(self, instance):
+        instance.file.delete(save=False)       # remove the file from disk too
+        instance.delete()
+
+
+class ApplicationViewSet(OwnedByUserMixin, viewsets.ModelViewSet):
+    queryset = Application.objects.select_related("resume")
+    serializer_class = ApplicationSerializer
+    filter_backends = [filters.OrderingFilter]
+    ordering_fields = ["created_at", "date_applied", "company_name", "status"]
+    ordering = ["-created_at"]
+
+    def get_queryset(self):
+        qs = super().get_queryset()
+        status = self.request.query_params.get("status")
+        if status:
+            qs = qs.filter(status=status)
+        q = self.request.query_params.get("q")
+        if q:
+            qs = qs.filter(Q(company_name__icontains=q) | Q(job_title__icontains=q))
+        return qs
 # Create your views here.
