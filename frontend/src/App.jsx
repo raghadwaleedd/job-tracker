@@ -1,6 +1,7 @@
 import { Route, Routes } from "react-router-dom";
-import AuthPage from "./pages/AuthPage";
+import AppShell from "./components/AppShell";
 import ApplicationsPage from "./pages/ApplicationsPage";
+import AuthPage from "./pages/AuthPage";
 import ProtectedRoute from "./ProtectedRoute";
 
 export default function App() {
@@ -9,7 +10,9 @@ export default function App() {
       <Route path="/login" element={<AuthPage mode="login" />} />
       <Route path="/register" element={<AuthPage mode="register" />} />
       <Route element={<ProtectedRoute />}>
-        <Route path="/" element={<ApplicationsPage />} />
+        <Route element={<AppShell />}>
+          <Route path="/" element={<ApplicationsPage />} />
+        </Route>
       </Route>
     </Routes>
   );

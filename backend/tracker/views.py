@@ -3,7 +3,9 @@ from rest_framework import filters, viewsets
 
 from .models import Application, Resume
 from .serializers import ApplicationSerializer, ResumeSerializer
-
+from django.db.models import Count
+from rest_framework.decorators import action
+from rest_framework.response import Response
 
 class OwnedByUserMixin:
     """Every query is limited to the logged-in user, and new rows are owned by them."""
@@ -30,7 +32,14 @@ class ApplicationViewSet(OwnedByUserMixin, viewsets.ModelViewSet):
     filter_backends = [filters.OrderingFilter]
     ordering_fields = ["created_at", "date_applied", "company_name", "status"]
     ordering = ["-created_at"]
-
+    @action(detail=False, methods=["get"])
+    def stats(self, request):
+        rows = (Application.objects.filter(user=request.user)
+                .values("status").annotate(n=Count("id")))
+        by_status = {r["status"]: r["n"] for r in rows}
+        return Response({"total": sum(by_status.values()), "by_status": by_status})
+    
+    
     def get_queryset(self):
         qs = super().get_queryset()
         status = self.request.query_params.get("status")

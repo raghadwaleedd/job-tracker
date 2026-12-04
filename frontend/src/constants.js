@@ -6,3 +6,5 @@ export const STATUSES = [
   { value: "rejected", label: "Rejected" },
   { value: "no_reply", label: "No reply" },
 ];
+
+export const OPEN_STATUSES = ["wishlist", "applied", "interview"];
