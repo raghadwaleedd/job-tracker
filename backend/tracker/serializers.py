@@ -10,7 +10,7 @@ ALLOWED_RESUME_EXTENSIONS = {".pdf", ".doc", ".docx"}
 
 
 class OwnResumeField(serializers.PrimaryKeyRelatedField):
-    """Only resumes that belong to the logged-in user can be chosen."""
+    """ Only resumes that belong to the logged-in user can be chosen."""
 
     def get_queryset(self):
         request = self.context.get("request")
@@ -51,18 +51,23 @@ class ResumeSerializer(serializers.ModelSerializer):
 
 class ApplicationSerializer(serializers.ModelSerializer):
     resume = OwnResumeField(required=False, allow_null=True)
+    resume_label = serializers.SerializerMethodField()
 
     class Meta:
         model = Application
         fields = [
-            "id", "resume",
+            "id", "resume","resume_label",
             "company_name", "company_website", "company_linkedin",
             "job_title", "job_url", "job_description", "contact_email",
             "status", "date_applied", "follow_up_date", "notes",
             "created_at", "updated_at",
         ]
-        read_only_fields = ["id", "created_at", "updated_at"]
+        read_only_fields = ["id","resume_label", "created_at", "updated_at"]
         # "user" is deliberately not listed: the server sets it from the session.
+
+    def get_resume_label(self, obj):
+          return obj.resume.label if obj.resume else None
+
 
     def validate(self, attrs):
         applied = attrs.get("date_applied",

@@ -211,4 +211,12 @@ dialog::backdrop { background: rgb(8 12 22 / .6); }
   .data td.cell-company { display: block; text-align: left; }
   .data td.cell-company::before, .data td.cell-actions::before { display: none; }
   .data td.cell-actions { justify-content: flex-end; padding-top: 10px; }
-}
+} 
+.topbar-left { display: flex; align-items: center; }
+.nav { display: flex; gap: 4px; margin-left: 24px; }
+.nav a { padding: 6px 12px; border-radius: 8px; color: var(--muted); font-weight: 600; font-size: .9rem; }
+.nav a:hover { background: var(--surface-2); text-decoration: none; }
+.nav a.active { color: var(--primary); background: var(--primary-soft); }
+.upload-box { display: grid; gap: 12px; padding: 14px; border: 1px dashed var(--border); border-radius: 10px; background: var(--surface-2); }
+.upload-form { display: grid; grid-template-columns: 1fr 1fr auto; gap: 12px; align-items: end; padding: 16px; }
+@media (max-width: 760px) { .upload-form { grid-template-columns: 1fr; } .nav { margin-left: 8px; } }
