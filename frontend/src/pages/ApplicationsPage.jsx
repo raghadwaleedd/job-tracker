@@ -203,6 +203,7 @@ export default function ApplicationsPage() {
                   <SortTh field="date_applied" label="Applied" ordering={ordering} onSort={onSort} />
                   <th>Follow up</th>
                   <th>Contact</th>
+                  <th>CV</th>
                   <th><span className="sr-only" style={{ position: "absolute", left: -9999 }}>Actions</span></th>
                 </tr>
               </thead>
@@ -211,11 +212,15 @@ export default function ApplicationsPage() {
                   <tr key={a.id}>
                     <td className="cell-company">
                       <strong>
-                        {a.job_url ? (
-                          <a href={a.job_url} target="_blank" rel="noreferrer noopener">{a.company_name}</a>
+                        {a.company_linkedin ? (
+                          <a href={a.company_linkedin} target="_blank" rel="noreferrer noopener">{a.company_name}</a>
                         ) : a.company_name}
                       </strong>
-                      <span>{a.job_title}</span>
+                      <span>
+                        {a.job_url ? (
+                          <a href={a.job_url} target="_blank" rel="noreferrer noopener">{a.job_title} ↗</a>
+                        ) : a.job_title}
+                      </span>
                     </td>
                     <td data-label="Status">
                       <select
@@ -239,6 +244,11 @@ export default function ApplicationsPage() {
                         <a href={`mailto:${a.contact_email}?subject=${encodeURIComponent(`Following up: ${a.job_title}`)}`}>
                           {a.contact_email}
                         </a>
+                      ) : "—"}
+                    </td>
+                    <td data-label="CV">
+                      {a.resume ? (
+                        <a href={`/api/resumes/${a.resume}/download/`}>{a.resume_label}</a>
                       ) : "—"}
                     </td>
                     <td className="cell-actions">
