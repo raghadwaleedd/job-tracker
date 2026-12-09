@@ -54,7 +54,6 @@ class ApplicationViewSet(OwnedByUserMixin, viewsets.ModelViewSet):
     filter_backends = [filters.OrderingFilter]
     ordering_fields = ["created_at", "date_applied", "company_name", "status"]
     ordering = ["-created_at"]
-
     def get_queryset(self):
         qs = super().get_queryset()
         params = self.request.query_params

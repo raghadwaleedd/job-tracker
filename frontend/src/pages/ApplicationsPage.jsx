@@ -294,6 +294,11 @@ export default function ApplicationsPage() {
                         <a href={`/api/resumes/${a.resume}/download/`}>{a.resume_label}</a>
                       ) : "—"}
                     </td>
+                    <td data-label="CV">
+                      {a.resume ? (
+                        <a href={`/api/resumes/${a.resume}/download/`}>{a.resume_label}</a>
+                      ) : "—"}
+                    </td>
                     <td className="cell-actions">
                       {isOpen(a) && (
                         <button

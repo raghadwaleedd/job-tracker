@@ -1,4 +1,4 @@
-import { Outlet } from "react-router-dom";
+import { NavLink, Outlet } from "react-router-dom";
 import { useAuth } from "../AuthContext";
 
 export default function AppShell() {
@@ -7,9 +7,15 @@ export default function AppShell() {
     <>
       <header className="topbar">
         <div className="container topbar-inner">
-          <div className="brand">
-            <span className="brand-mark" aria-hidden="true">JT</span>
-            Job Tracker
+          <div className="topbar-left">
+            <div className="brand">
+              <span className="brand-mark" aria-hidden="true">JT</span>
+              <span className="hide-sm">Job Tracker</span>
+            </div>
+            <nav className="nav" aria-label="Main">
+              <NavLink to="/" end>Applications</NavLink>
+              <NavLink to="/cvs">My CVs</NavLink>
+            </nav>
           </div>
           <div className="topbar-user">
             <span className="muted hide-sm">{user.email}</span>
