@@ -211,4 +211,8 @@ dialog::backdrop { background: rgb(8 12 22 / .6); }
   .data td.cell-company { display: block; text-align: left; }
   .data td.cell-company::before, .data td.cell-actions::before { display: none; }
   .data td.cell-actions { justify-content: flex-end; padding-top: 10px; }
-}
+} 
+.cell-sub { display: block; font-size: .8125rem; color: var(--muted); }
+a.cell-sub { color: var(--primary); }
+.stat.attention .stat-value { color: var(--danger); }
+@media (max-width: 760px) { .data td.cell-actions { flex-wrap: wrap; } }

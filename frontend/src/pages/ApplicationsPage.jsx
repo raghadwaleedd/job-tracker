@@ -4,6 +4,7 @@ import ApplicationModal from "../components/ApplicationModal";
 import ConfirmDialog from "../components/ConfirmDialog";
 import { OPEN_STATUSES, STATUSES } from "../constants";
 import { errorMessage } from "../errors";
+import { followUpMailto } from "../followUp";
 
 const PAGE_SIZE = 20; // must match PAGE_SIZE in the Django settings
 const todayIso = () => new Date().toLocaleDateString("en-CA");
@@ -34,8 +35,9 @@ function SortTh({ field, label, ordering, onSort }) {
 
 export default function ApplicationsPage() {
   const [data, setData] = useState({ count: 0, results: [] });
-  const [stats, setStats] = useState({ total: 0, by_status: {} });
+  const [stats, setStats] = useState({ total: 0, by_status: {}, overdue: 0 });
   const [status, setStatus] = useState("");
+  const [dueOnly, setDueOnly] = useState(false);
   const [search, setSearch] = useState("");
   const [query, setQuery] = useState("");
   const [ordering, setOrdering] = useState("-created_at");
@@ -43,8 +45,8 @@ export default function ApplicationsPage() {
   const [reloadKey, setReloadKey] = useState(0);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
-  const [modal, setModal] = useState(null);      // { app: object | null }
-  const [confirm, setConfirm] = useState(null);  // application to delete
+  const [modal, setModal] = useState(null);
+  const [confirm, setConfirm] = useState(null);
   const [toast, setToast] = useState("");
 
   const loadStats = useCallback(() => {
@@ -63,7 +65,13 @@ export default function ApplicationsPage() {
     setLoading(true);
     api
       .get("/applications/", {
-        params: { status: status || undefined, q: query || undefined, ordering, page },
+        params: {
+          status: status || undefined,
+          q: query || undefined,
+          follow_up: dueOnly ? "overdue" : undefined,
+          ordering,
+          page,
+        },
         signal: controller.signal,
       })
       .then((res) => { setData(res.data); setError(""); setLoading(false); })
@@ -73,11 +81,11 @@ export default function ApplicationsPage() {
         setLoading(false);
       });
     return () => controller.abort();
-  }, [status, query, ordering, page, reloadKey]);
+  }, [status, query, dueOnly, ordering, page, reloadKey]);
 
   useEffect(() => {
     if (!toast) return;
-    const t = setTimeout(() => setToast(""), 3000);
+    const t = setTimeout(() => setToast(""), 3500);
     return () => clearTimeout(t);
   }, [toast]);
 
@@ -88,11 +96,18 @@ export default function ApplicationsPage() {
 
   function pickStatus(value) {
     setStatus(value);
+    setDueOnly(false);
+    setPage(1);
+  }
+
+  function toggleDue() {
+    setDueOnly((d) => !d);
+    setStatus("");
     setPage(1);
   }
 
   function clearFilters() {
-    setStatus(""); setSearch(""); setQuery(""); setPage(1);
+    setStatus(""); setSearch(""); setQuery(""); setDueOnly(false); setPage(1);
   }
 
   function onSaved(_app, wasEdit) {
@@ -116,6 +131,17 @@ export default function ApplicationsPage() {
     }
   }
 
+  async function markFollowedUp(app) {
+    try {
+      await api.post(`/applications/${app.id}/followed-up/`, { next_in_days: 7 });
+      setToast("Marked as followed up. Next reminder in 7 days.");
+      setReloadKey((k) => k + 1);
+      loadStats();
+    } catch (err) {
+      setError(errorMessage(err));
+    }
+  }
+
   async function doDelete() {
     const app = confirm;
     setConfirm(null);
@@ -130,10 +156,11 @@ export default function ApplicationsPage() {
     }
   }
 
-  const filtered = Boolean(status || query);
+  const filtered = Boolean(status || query || dueOnly);
   const totalPages = Math.max(1, Math.ceil(data.count / PAGE_SIZE));
   const today = todayIso();
-  const isOverdue = (a) => a.follow_up_date && a.follow_up_date < today && OPEN_STATUSES.includes(a.status);
+  const isOpen = (a) => OPEN_STATUSES.includes(a.status);
+  const isOverdue = (a) => a.follow_up_date && a.follow_up_date < today && isOpen(a);
   const countFor = (key) => (key === "" ? stats.total : stats.by_status[key] ?? 0);
 
   return (
@@ -146,18 +173,26 @@ export default function ApplicationsPage() {
         <button className="btn btn-primary" onClick={() => setModal({ app: null })}>+ Add application</button>
       </div>
 
-      <section className="stats" aria-label="Filter by status">
+      <section className="stats" aria-label="Filter applications">
         {STAT_CARDS.map((c) => (
           <button
             key={c.key || "all"}
-            className={`stat${status === c.key ? " active" : ""}`}
+            className={`stat${status === c.key && !dueOnly ? " active" : ""}`}
             onClick={() => pickStatus(c.key)}
-            aria-pressed={status === c.key}
+            aria-pressed={status === c.key && !dueOnly}
           >
             <div className="stat-label">{c.label}</div>
             <div className="stat-value">{countFor(c.key)}</div>
           </button>
         ))}
+        <button
+          className={`stat${dueOnly ? " active" : ""}${stats.overdue > 0 ? " attention" : ""}`}
+          onClick={toggleDue}
+          aria-pressed={dueOnly}
+        >
+          <div className="stat-label">Needs follow-up</div>
+          <div className="stat-value">{stats.overdue}</div>
+        </button>
       </section>
 
       {error && <p className="alert" role="alert" style={{ marginBottom: 16 }}>{error}</p>}
@@ -178,11 +213,13 @@ export default function ApplicationsPage() {
 
         {!loading && data.results.length === 0 ? (
           <div className="empty">
-            <div className="empty-art" aria-hidden="true">📋</div>
+            <div className="empty-art" aria-hidden="true">{dueOnly ? "✅" : "📋"}</div>
             {filtered ? (
               <>
-                <h2>No matches</h2>
-                <p className="muted">Try a different search or clear the filters.</p>
+                <h2>{dueOnly ? "You're all caught up" : "No matches"}</h2>
+                <p className="muted">
+                  {dueOnly ? "No open application is past its follow-up date." : "Try a different search or clear the filters."}
+                </p>
                 <button className="btn btn-ghost" onClick={clearFilters}>Clear filters</button>
               </>
             ) : (
@@ -203,7 +240,8 @@ export default function ApplicationsPage() {
                   <SortTh field="date_applied" label="Applied" ordering={ordering} onSort={onSort} />
                   <th>Follow up</th>
                   <th>Contact</th>
-                  <th><span className="sr-only" style={{ position: "absolute", left: -9999 }}>Actions</span></th>
+                  <th>CV</th>
+                  <th><span style={{ position: "absolute", left: -9999 }}>Actions</span></th>
                 </tr>
               </thead>
               <tbody>
@@ -211,11 +249,15 @@ export default function ApplicationsPage() {
                   <tr key={a.id}>
                     <td className="cell-company">
                       <strong>
-                        {a.job_url ? (
-                          <a href={a.job_url} target="_blank" rel="noreferrer noopener">{a.company_name}</a>
+                        {a.company_linkedin ? (
+                          <a href={a.company_linkedin} target="_blank" rel="noreferrer noopener">{a.company_name}</a>
                         ) : a.company_name}
                       </strong>
-                      <span>{a.job_title}</span>
+                      <span>
+                        {a.job_url ? (
+                          <a href={a.job_url} target="_blank" rel="noreferrer noopener">{a.job_title} ↗</a>
+                        ) : a.job_title}
+                      </span>
                     </td>
                     <td data-label="Status">
                       <select
@@ -229,19 +271,39 @@ export default function ApplicationsPage() {
                     </td>
                     <td data-label="Applied">{fmt(a.date_applied)}</td>
                     <td data-label="Follow up">
-                      <span>
-                        {fmt(a.follow_up_date)}
-                        {isOverdue(a) && <span className="chip-overdue">Overdue</span>}
-                      </span>
+                      <div>
+                        <span>
+                          {fmt(a.follow_up_date)}
+                          {isOverdue(a) && <span className="chip-overdue">Overdue</span>}
+                        </span>
+                        {a.follow_up_date && (
+                          <a className="cell-sub" href={`/api/applications/${a.id}/calendar/`}>Add to calendar</a>
+                        )}
+                        {a.followed_up_on && (
+                          <span className="cell-sub">Last followed up {fmt(a.followed_up_on)}</span>
+                        )}
+                      </div>
                     </td>
                     <td data-label="Contact">
                       {a.contact_email ? (
-                        <a href={`mailto:${a.contact_email}?subject=${encodeURIComponent(`Following up: ${a.job_title}`)}`}>
-                          {a.contact_email}
-                        </a>
+                        <a href={followUpMailto(a)} title="Open a follow-up email">{a.contact_email}</a>
+                      ) : "—"}
+                    </td>
+                    <td data-label="CV">
+                      {a.resume ? (
+                        <a href={`/api/resumes/${a.resume}/download/`}>{a.resume_label}</a>
                       ) : "—"}
                     </td>
                     <td className="cell-actions">
+                      {isOpen(a) && (
+                        <button
+                          className={`btn btn-sm ${isOverdue(a) ? "btn-primary" : "btn-ghost"}`}
+                          onClick={() => markFollowedUp(a)}
+                          title="Record a follow-up today and remind me again in 7 days"
+                        >
+                          Followed up
+                        </button>
+                      )}
                       <button className="btn btn-ghost btn-sm" onClick={() => setModal({ app: a })}>Edit</button>
                       <button className="btn btn-ghost btn-sm" onClick={() => setConfirm(a)}>Delete</button>
                     </td>

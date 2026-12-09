@@ -15,7 +15,12 @@ class ApplicationStatus(models.TextChoices):
     OFFER = "offer", "Offer"
     REJECTED = "rejected", "Rejected"
     NO_REPLY = "no_reply", "No reply"
-
+    
+OPEN_STATUSES = [
+    ApplicationStatus.WISHLIST,
+    ApplicationStatus.APPLIED,
+    ApplicationStatus.INTERVIEW,
+   ]
 
 class Resume(models.Model):
     user = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE,
@@ -45,6 +50,7 @@ class Application(models.Model):
     company_name = models.CharField(max_length=120)
     company_website = models.URLField(blank=True)
     company_linkedin = models.URLField(blank=True)
+    followed_up_on = models.DateField(null=True, blank=True)
 
     job_title = models.CharField(max_length=150)
     job_url = models.URLField(blank=True)
