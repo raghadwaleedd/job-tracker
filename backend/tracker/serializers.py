@@ -62,7 +62,7 @@ class ApplicationSerializer(serializers.ModelSerializer):
             "status", "date_applied", "follow_up_date", "notes",
             "created_at", "updated_at",
         ]
-        read_only_fields = ["id","resume_label", "created_at", "updated_at"]
+        read_only_fields = ["id","resume_label", "followed_up_on", "created_at", "updated_at"]
         # "user" is deliberately not listed: the server sets it from the session.
 
     def get_resume_label(self, obj):
