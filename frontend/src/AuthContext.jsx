@@ -16,11 +16,13 @@ export function AuthProvider({ children }) {
   }, []);
 
   const login = useCallback(async (email, password) => {
+    await api.get("/auth/csrf/");
     const res = await api.post("/auth/login/", { email, password });
     setUser(res.data);
   }, []);
 
   const register = useCallback(async (email, password) => {
+    await api.get("/auth/csrf/");
     const res = await api.post("/auth/register/", { email, password });
     setUser(res.data);
   }, []);

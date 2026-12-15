@@ -18,7 +18,12 @@ class OwnResumeField(serializers.PrimaryKeyRelatedField):
             return Resume.objects.none()
         return Resume.objects.filter(user=request.user)
 
-
+# The first bytes of each real file type.
+FILE_SIGNATURES = {
+    ".pdf": (b"%PDF-",),
+    ".docx": (b"PK\x03\x04",),
+    ".doc": (b"\xd0\xcf\x11\xe0",),
+}
 class ResumeSerializer(serializers.ModelSerializer):
     file_name = serializers.SerializerMethodField()
 
@@ -37,6 +42,10 @@ class ResumeSerializer(serializers.ModelSerializer):
             raise serializers.ValidationError("Only PDF, DOC and DOCX files are allowed.")
         if f.size > MAX_RESUME_SIZE:
             raise serializers.ValidationError("File is too large (maximum 5 MB).")
+        head = f.read(8)
+        f.seek(0)
+        if not any(head.startswith(sig) for sig in FILE_SIGNATURES[ext]):
+            raise serializers.ValidationError("The file content does not match its type.")
         return f
 
     def validate_label(self, value):
