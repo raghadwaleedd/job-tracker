@@ -3,10 +3,21 @@ from rest_framework import status
 from rest_framework.permissions import AllowAny, IsAuthenticated
 from rest_framework.response import Response
 from rest_framework.views import APIView
+from rest_framework.authentication import SessionAuthentication
+from rest_framework.throttling import ScopedRateThrottle
 from django.utils.decorators import method_decorator
 from .serializers import LoginSerializer, RegisterSerializer
 from django.views.decorators.csrf import ensure_csrf_cookie
 
+
+class CsrfEnforcedSession(SessionAuthentication):
+    """Login and register are used by anonymous users, and DRF skips the CSRF
+    check for them. This forces the check so another site cannot log a visitor
+    into the wrong account."""
+
+    def authenticate(self, request):
+        self.enforce_csrf(request)
+        return None
 @method_decorator(ensure_csrf_cookie, name="dispatch")
 class CsrfView(APIView):
     permission_classes = [AllowAny]
@@ -16,6 +27,10 @@ class CsrfView(APIView):
     
     
 class RegisterView(APIView):
+    authentication_classes = [CsrfEnforcedSession]
+    permission_classes = [AllowAny]
+    throttle_classes = [ScopedRateThrottle]
+    throttle_scope = "register"
     permission_classes = [AllowAny]
 
     def post(self, request):
@@ -27,6 +42,10 @@ class RegisterView(APIView):
 
 
 class LoginView(APIView):
+    authentication_classes = [CsrfEnforcedSession]
+    permission_classes = [AllowAny]
+    throttle_classes = [ScopedRateThrottle]
+    throttle_scope = "login"
     permission_classes = [AllowAny]
 
     def post(self, request):

@@ -8,6 +8,7 @@ __pycache__/
 .env
 db.sqlite3
 media/
+/backend/data.json
 
 # Node
 node_modules/
